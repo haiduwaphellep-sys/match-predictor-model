@@ -49,7 +49,7 @@ const NAMES={'la-liga':['es','Athletic Club=Ath Bilbao|CA Osasuna=Osasuna|Club A
 const LG=NAMES[globalThis.location?.hash.slice(1)]?location.hash.slice(1):'premier-league',EPL=LG=='premier-league';
 $('lg').value=LG;$('lg').onchange=()=>{location.hash=$('lg').value;location.reload()};
 if(!EPL){D.F=[];D.P=[];D.B=[];D.K={};D.N={};D.HT=[0,0,0];D.last='loading';info();list();past_()}
-(async()=>{const st=document.createElement('p');st.textContent='Checking for new data…';$('info').before(st);
+globalThis.done=(async()=>{const st=document.createElement('p');st.textContent='Checking for new data…';$('info').before(st);
 try{
 const G='https://raw.githubusercontent.com/',now=new Date(),Y=now.getMonth()>=7?now.getFullYear():now.getFullYear()-1,yy=y=>String(y%100).padStart(2,'0'),today=now.toLocaleDateString('en-CA');
 const csv=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error(u);const t=await r.text(),rows=[];let row=[],c='',q=false;
@@ -91,4 +91,26 @@ const count={};D.B=picks.sort((a,b)=>b[1]-a[1]).filter(x=>(count[x[0]]=(count[x[
 D.P=past;D.HT=[ht.length,ht.reduce((z,x)=>z+x[1],0),ht.reduce((z,x)=>z+x[0],0)/ht.length];info();list();match();past_();live();
 st.textContent=`Updated just now. Latest result in the data: ${D.last}.`;
 }catch(e){st.textContent=EPL?`Couldn't fetch new data here, so this is the saved copy (results up to ${D.last}).`:`Couldn't load this league. Check your connection and refresh.`}})();
+</script>
+<script>
+(()=>{const slug={'premier-league':'eng.1','la-liga':'esp.1','serie-a':'ita.1','bundesliga':'ger.1','ligue-1':'fra.1'}[$('lg').value];
+const box=document.createElement('div');$('info').before(box);
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(afc|fc|cf|ac|as|sc|ssc|us|rc|ogc|ca|cd|ud)\b|[^a-z0-9]/g,'');
+const ALIAS={manchestercity:'Man City',manchesterunited:'Man United',tottenhamhotspur:'Tottenham',nottinghamforest:"Nott'm Forest",wolverhamptonwanderers:'Wolves',brightonhovealbion:'Brighton',newcastleunited:'Newcastle',westhamunited:'West Ham',leedsunited:'Leeds',ipswichtown:'Ipswich',coventrycity:'Coventry',hullcity:'Hull',athleticclub:'Ath Bilbao',atleticomadrid:'Ath Madrid',realbetis:'Betis',celtavigo:'Celta',espanyol:'Espanol',rayovallecano:'Vallecano',realsociedad:'Sociedad',deportivolacoruna:'La Coruna',deportivo:'La Coruna',racingsantander:'Santander',internazionale:'Inter',intermilan:'Inter',bayermunchen:'Bayern Munich',borussiadortmund:'Dortmund',eintrachtfrankfurt:'Ein Frankfurt',borussiamonchengladbach:"M'gladbach",bayerleverkusen:'Leverkusen','1fckoln':'FC Koln',cologne:'FC Koln',koln:'FC Koln','1unionberlin':'Union Berlin',mainz05:'Mainz',vfbstuttgart:'Stuttgart',werderbremen:'Werder Bremen',hamburgsv:'Hamburg',tsghoffenheim:'Hoffenheim',schalke04:'Schalke 04',scpaderborn07:'Paderborn',svelversberg:'Elversberg',parissaintgermain:'Paris SG',staderennais:'Rennes',stadebrestois:'Brest',lehavre:'Le Havre',lemans:'Le Mans',estroyes:'Troyes'};
+const find=n=>{const k=norm(n);return ALIAS[k]||Object.keys(D.R).find(t=>norm(t)==k)};
+function est(h,a,min,sh,sa){const P=l=>{let q=[Math.exp(-l)];for(let k=1;k<11;k++)q[k]=q[k-1]*l/k;return q},f=Math.max(0,93-min)/93,x=P(f*Math.exp(D.R[h][0]-D.R[a][1]+D.H)),y=P(f*Math.exp(D.R[a][0]-D.R[h][1]));let o=[0,0,0],s=0;x.forEach((u,i)=>y.forEach((v,j)=>{const g=sh+i-sa-j;o[g>0?0:g==0?1:2]+=u*v;s+=u*v}));return o.map(v=>v/s)}
+const line=(t,p,h,a)=>`<br><small>${t}: ${h} ${pc(p[0])} · draw ${pc(p[1])} · ${a} ${pc(p[2])}</small>`;
+const ymd=d=>d.toISOString().slice(0,10).replace(/-/g,'');
+async function load(){try{
+const now=Date.now(),r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${ymd(new Date(now-2*864e5))}-${ymd(new Date(now+864e5))}`,{cache:'no-store'});if(!r.ok)throw Error();
+const ev=(await r.json()).events.filter(e=>e.status.type.state!='pre').sort((a,b)=>b.date.localeCompare(a.date));
+box.innerHTML='<h2>Live and recent scores</h2>'+(ev.map(e=>{const c=e.competitions[0].competitors,H=c.find(x=>x.homeAway=='home'),A=c.find(x=>x.homeAway=='away'),live=e.status.type.state=='in',sh=+H.score,sa=+A.score,h=find(H.team.displayName),a=find(A.team.displayName);
+const when=live?`LIVE ${e.status.type.shortDetail}`:`${new Date(e.date).toLocaleDateString()} · ${e.status.type.shortDetail}`;
+let x=`<div class="c${live?' hi':''}"><small>${when}</small><br><b>${H.team.displayName} ${sh}-${sa} ${A.team.displayName}</b>`;
+if(D.R[h]&&D.R[a]){const pre=est(h,a,0,0,0);x+=line('Before kickoff',pre,h,a);
+if(live){const min=/HT|Half/i.test(e.status.type.shortDetail)?45:Math.min(90,parseInt(e.status.displayClock)||0);x+=line('Now (rough)',est(h,a,min,sh,sa),h,a)}
+else if(e.status.type.completed){const home=pre[0]>=pre[2],p=home?pre[0]:pre[2];if(p>=$('t').value/100){const ok=home?sh>sa:sa>sh;x+=`<br>${home?h:a}: <b class="${ok?'a':''}">${ok?'✓ won':'✗ did not win'}</b>`}}}
+return x+'</div>'}).join('')||'<p>No live or recent matches.</p>')+`<small>Checked ${new Date().toLocaleTimeString()}. Scores refresh every minute. These recent results aren't added to the track record.</small>`
+}catch(e){box.innerHTML='<p>Live scores are unavailable right now.</p>'}}
+(globalThis.done||Promise.resolve()).then(load);setInterval(load,60000);$('t').addEventListener('input',load)})();
 </script>
