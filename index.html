@@ -58,6 +58,17 @@ if(c||row.length){row.push(c);rows.push(row)}const h=rows.shift();return rows.ma
 const F=G+`vaastav/Fantasy-Premier-League/master/data/${Y}-${yy(Y+1)}/`;
 const [seasons,fx,tm]=await Promise.all([Promise.all([Y-3,Y-2,Y-1,Y].map(y=>csv(G+`datasets/football-datasets/main/datasets/${LG}/season-${yy(y)}${yy(y+1)}.csv`))),EPL?csv(F+'fixtures.csv'):fetch(G+`openfootball/football.json/master/${Y}-${yy(Y+1)}/${NAMES[LG][0]}.1.json`,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}),EPL?csv(F+'teams.csv'):[]]);
 const M=seasons.flat().filter(r=>r.FTR&&r.HST!=='').sort((a,b)=>a.Date.localeCompare(b.Date));
+let added=0;
+try{const code={'premier-league':'eng.1','la-liga':'esp.1','serie-a':'ita.1','bundesliga':'ger.1','ligue-1':'fra.1'}[LG],ymd=x=>x.replace(/-/g,'');
+const names=[...new Set(M.flatMap(r=>[r.HomeTeam,r.AwayTeam]))],have=new Set(M.filter(r=>r.Date>=`${Y}-08-01`).map(r=>r.HomeTeam+'|'+r.AwayTeam));
+const conv=M.reduce((z,r)=>z+ +r.FTHG+ +r.FTAG,0)/M.reduce((z,r)=>z+ +r.HST+ +r.AST,0);
+const res=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${code}/scoreboard?limit=200&dates=${ymd(M[M.length-1].Date)}-${ymd(today)}`,{cache:'no-store'});
+for(const e of (await res.json()).events){if(!e.status.type.completed)continue;
+const c=e.competitions[0].competitors,side=k=>c.find(x=>x.homeAway==k),H=side('home'),A=side('away');
+const h=findTeam(H.team.displayName,names),a=findTeam(A.team.displayName,names);if(!h||!a||have.has(h+'|'+a))continue;
+const hg=+H.score,ag=+A.score,shots=(x,g)=>{const v=(x.statistics||[]).find(z=>z.name=='shotsOnTarget');return v?+v.displayValue:g/conv};
+M.push({Date:e.date.slice(0,10),HomeTeam:h,AwayTeam:a,FTHG:hg,FTAG:ag,FTR:hg>ag?'H':ag>hg?'A':'D',HST:shots(H,hg),AST:shots(A,ag)});have.add(h+'|'+a);added++}
+M.sort((a,b)=>a.Date.localeCompare(b.Date))}catch(e){}
 const T=[...new Set(M.flatMap(r=>[r.HomeTeam,r.AwayTeam]))].sort(),n=T.length,ix=Object.fromEntries(T.map((t,i)=>[t,i]));
 let goals=0,sot=0;M.forEach(r=>{goals+=+r.FTHG+ +r.FTAG;sot+=+r.HST+ +r.AST});const c=goals/sot;
 const fit=(M,asOf,start,N)=>{const d=M.map(r=>[ix[r.HomeTeam],ix[r.AwayTeam],.5*r.FTHG+.5*c*r.HST,.5*r.FTAG+.5*c*r.AST,Math.exp(-.003*Math.round((Date.parse(asOf)-Date.parse(r.Date))/864e5))]);
@@ -84,12 +95,12 @@ const past=[],picks=[],ht=[];let w0=null;
 for(const day of Object.values(weeks)){st.textContent='Re-checking past matches… '+day[0].Date;await new Promise(z=>setTimeout(z));
 const before=M.filter(r=>r.Date<day[0].Date),seen=new Set(before.flatMap(r=>[r.HomeTeam,r.AwayTeam]));w0=fit(before,day[0].Date,w0,w0?450:1500);
 for(const r of day){const h=r.HomeTeam,a=r.AwayTeam;if(!seen.has(h)||!seen.has(a))continue;
-const i=ix[h],j=ix[a],lh=Math.exp(w0[i]-w0[n+j]+w0[2*n]),la=Math.exp(w0[j]-w0[n+i]),o=odds(lh,la),half=odds(lh*48/93,la*48/93,r.HTHG-r.HTAG);
+const i=ix[h],j=ix[a],lh=Math.exp(w0[i]-w0[n+j]+w0[2*n]),la=Math.exp(w0[j]-w0[n+i]),o=odds(lh,la),half=r.HTHG===undefined?[0,0,0]:odds(lh*48/93,la*48/93,r.HTHG-r.HTAG);
 if(r.Date>=`${Y}-08-01`)past.push([r.Date,h,a,...o,+r.FTHG,+r.FTAG]);
 for(const [k,res] of [[0,'H'],[2,'A']]){if(o[k]>=.5)picks.push([r.Date,o[k],+(r.FTR==res)]);if(half[k]>=.7)ht.push([half[k],+(r.FTR==res)])}}}
 const count={};D.B=picks.sort((a,b)=>b[1]-a[1]).filter(x=>(count[x[0]]=(count[x[0]]||0)+1)<=3).map(x=>[x[1],x[2]]);
 D.P=past;D.HT=[ht.length,ht.reduce((z,x)=>z+x[1],0),ht.reduce((z,x)=>z+x[0],0)/ht.length];info();list();match();past_();live();
-st.textContent=`Updated just now. Latest result in the data: ${D.last}.`;
+st.textContent=`Updated just now. Latest result in the data: ${D.last}. ${added} recent matches added from ESPN.`;
 }catch(e){st.textContent=EPL?`Couldn't fetch new data here, so this is the saved copy (results up to ${D.last}).`:`Couldn't load this league. Check your connection and refresh.`}})();
 </script>
 <script>
@@ -97,7 +108,8 @@ st.textContent=`Updated just now. Latest result in the data: ${D.last}.`;
 const box=document.createElement('div');$('info').before(box);
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(afc|fc|cf|ac|as|sc|ssc|us|rc|ogc|ca|cd|ud)\b|[^a-z0-9]/g,'');
 const ALIAS={manchestercity:'Man City',manchesterunited:'Man United',tottenhamhotspur:'Tottenham',nottinghamforest:"Nott'm Forest",wolverhamptonwanderers:'Wolves',brightonhovealbion:'Brighton',newcastleunited:'Newcastle',westhamunited:'West Ham',leedsunited:'Leeds',ipswichtown:'Ipswich',coventrycity:'Coventry',hullcity:'Hull',athleticclub:'Ath Bilbao',atleticomadrid:'Ath Madrid',realbetis:'Betis',celtavigo:'Celta',espanyol:'Espanol',rayovallecano:'Vallecano',realsociedad:'Sociedad',deportivolacoruna:'La Coruna',deportivo:'La Coruna',racingsantander:'Santander',internazionale:'Inter',intermilan:'Inter',bayermunchen:'Bayern Munich',borussiadortmund:'Dortmund',eintrachtfrankfurt:'Ein Frankfurt',borussiamonchengladbach:"M'gladbach",bayerleverkusen:'Leverkusen','1fckoln':'FC Koln',cologne:'FC Koln',koln:'FC Koln','1unionberlin':'Union Berlin',mainz05:'Mainz',vfbstuttgart:'Stuttgart',werderbremen:'Werder Bremen',hamburgsv:'Hamburg',tsghoffenheim:'Hoffenheim',schalke04:'Schalke 04',scpaderborn07:'Paderborn',svelversberg:'Elversberg',parissaintgermain:'Paris SG',staderennais:'Rennes',stadebrestois:'Brest',lehavre:'Le Havre',lemans:'Le Mans',estroyes:'Troyes'};
-const find=n=>{const k=norm(n);return ALIAS[k]||Object.keys(D.R).find(t=>norm(t)==k)};
+globalThis.findTeam=(n,list)=>{const k=norm(n);return ALIAS[k]||list.find(t=>norm(t)==k)};
+const find=n=>findTeam(n,Object.keys(D.R));
 function est(h,a,min,sh,sa){const P=l=>{let q=[Math.exp(-l)];for(let k=1;k<11;k++)q[k]=q[k-1]*l/k;return q},f=Math.max(0,93-min)/93,x=P(f*Math.exp(D.R[h][0]-D.R[a][1]+D.H)),y=P(f*Math.exp(D.R[a][0]-D.R[h][1]));let o=[0,0,0],s=0;x.forEach((u,i)=>y.forEach((v,j)=>{const g=sh+i-sa-j;o[g>0?0:g==0?1:2]+=u*v;s+=u*v}));return o.map(v=>v/s)}
 const line=(t,p,h,a)=>`<br><small>${t}: ${h} ${pc(p[0])} · draw ${pc(p[1])} · ${a} ${pc(p[2])}</small>`;
 const ymd=d=>d.toISOString().slice(0,10).replace(/-/g,'');
@@ -110,7 +122,7 @@ let x=`<div class="c${live?' hi':''}"><small>${when}</small><br><b>${H.team.disp
 if(D.R[h]&&D.R[a]){const pre=est(h,a,0,0,0);x+=line('Before kickoff',pre,h,a);
 if(live){const min=/HT|Half/i.test(e.status.type.shortDetail)?45:Math.min(90,parseInt(e.status.displayClock)||0);x+=line('Now (rough)',est(h,a,min,sh,sa),h,a)}
 else if(e.status.type.completed){const home=pre[0]>=pre[2],p=home?pre[0]:pre[2];if(p>=$('t').value/100){const ok=home?sh>sa:sa>sh;x+=`<br>${home?h:a}: <b class="${ok?'a':''}">${ok?'✓ won':'✗ did not win'}</b>`}}}
-return x+'</div>'}).join('')||'<p>No live or recent matches.</p>')+`<small>Checked ${new Date().toLocaleTimeString()}. Scores refresh every minute. These recent results aren't added to the track record.</small>`
+return x+'</div>'}).join('')||'<p>No live or recent matches.</p>')+`<small>Checked ${new Date().toLocaleTimeString()}. Scores refresh every minute. Reload the page to add newly finished matches to the track record.</small>`
 }catch(e){box.innerHTML='<p>Live scores are unavailable right now.</p>'}}
 (globalThis.done||Promise.resolve()).then(load);setInterval(load,60000);$('t').addEventListener('input',load)})();
 </script>
