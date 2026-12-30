@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>EPL Win Predictor</title>
+<title>Football Win Predictor</title>
 <meta name="claude:search" content="Premier League match predictor showing win, draw and loss probabilities for upcoming fixtures and highlighting teams rated at or above a minimum from 50 to 100%. Pick any two teams and compare with bookmaker odds.">
 <style>:root{color-scheme:light;--b:#f6f7f5;--c:#fff;--t:#17211b;--m:#5d6a62;--a:#0b7a46;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--b:#101512;--c:#19211c;--t:#e8eee9;--m:#9aaba0;--a:#4fd08f}}
@@ -7,7 +7,7 @@
 body{margin:0;padding:16px;background:var(--b);color:var(--t);font:15px system-ui,sans-serif}main{max-width:640px;margin:auto}
 .c{background:var(--c);border-radius:10px;padding:12px;margin:8px 0}.hi{border:2px solid var(--a)}small{color:var(--m)}b.a{color:var(--a)}
 select,input,label{font:inherit;color:var(--t);background:var(--c);margin:4px 4px 4px 0;max-width:100%}input{width:6em}</style>
-<main><h1>EPL Win Predictor</h1><label>Minimum chance <input id="t" type="range" min="50" max="100" step="1" value="50" style="width:14em;vertical-align:middle"> <b id="tv">50%</b></label><div class="c" id="info"></div>
+<main><h1>Football Win Predictor</h1><p><label>League <select id="lg"><option value="premier-league">England</option><option value="la-liga">Spain</option><option value="serie-a">Italy</option><option value="bundesliga">Germany</option><option value="ligue-1">France</option></select></label></p><label>Minimum chance <input id="t" type="range" min="50" max="100" step="1" value="50" style="width:14em;vertical-align:middle"> <b id="tv">50%</b></label><div class="c" id="info"></div>
 <h2>Top picks: up to 3 per day</h2><div id="list"></div>
 <h2>Past predictions this season</h2><div class="c"><div id="sum"></div><div id="past" style="max-height:420px;overflow:auto"></div></div>
 <h2>Check any match</h2><div class="c"><select id="h" aria-label="Home team"></select> v <select id="a" aria-label="Away team"></select><br>
@@ -42,6 +42,13 @@ x.forEach((u,i)=>y.forEach((v,j)=>{const g=sh+i-sa-j;p[g>0?0:g==0?1:2]+=u*v;s+=u
 $('live').innerHTML=`<p><b>${h} ${sh}-${sa} ${a}</b><br>Final result: ${h} ${pc(p[0])} · draw ${pc(p[1])} · ${a} ${pc(p[2])}<br><small>Past half-time test: teams rated 70%+ won ${D.HT[1]} of ${D.HT[0]}, though the model expected ${pc(D.HT[2])}, so it is overconfident. Other minutes are untested. Ignores red cards, injuries and how the game is being played.</small></p>`}
 ['h','a','min','sh','sa'].forEach(i=>$(i).addEventListener('input',live));live()</script>
 <script>
+const NAMES={'la-liga':['es','Athletic Club=Ath Bilbao|CA Osasuna=Osasuna|Club Atlético de Madrid=Ath Madrid|Deportivo Alavés=Alaves|Elche CF=Elche|FC Barcelona=Barcelona|Getafe CF=Getafe|Levante UD=Levante|Málaga CF=Malaga|RC Celta de Vigo=Celta|RC Deportivo La Coruña=La Coruna|RCD Espanyol de Barcelona=Espanol|Rayo Vallecano de Madrid=Vallecano|Real Betis Balompié=Betis|Real Madrid CF=Real Madrid|Real Racing Club de Santander=Santander|Real Sociedad de Fútbol=Sociedad|Sevilla FC=Sevilla|Valencia CF=Valencia|Villarreal CF=Villarreal'],
+'serie-a':['it','AC Milan=Milan|AC Monza=Monza|ACF Fiorentina=Fiorentina|AS Roma=Roma|Atalanta BC=Atalanta|Bologna FC 1909=Bologna|Cagliari Calcio=Cagliari|Como 1907=Como|FC Internazionale Milano=Inter|Frosinone Calcio=Frosinone|Genoa CFC=Genoa|Juventus FC=Juventus|Parma Calcio 1913=Parma|SS Lazio=Lazio|SSC Napoli=Napoli|Torino FC=Torino|US Lecce=Lecce|US Sassuolo Calcio=Sassuolo|Udinese Calcio=Udinese|Venezia FC=Venezia'],
+'bundesliga':['de','1. FC Köln=FC Koln|1. FC Union Berlin=Union Berlin|1. FSV Mainz 05=Mainz|Bayer 04 Leverkusen=Leverkusen|Borussia Dortmund=Dortmund|Borussia Mönchengladbach=M\'gladbach|Eintracht Frankfurt=Ein Frankfurt|FC Augsburg=Augsburg|FC Bayern München=Bayern Munich|FC Schalke 04=Schalke 04|Hamburger SV=Hamburg|RB Leipzig=RB Leipzig|SC Freiburg=Freiburg|SC Paderborn 07=Paderborn|SV 07 Elversberg=Elversberg|SV Werder Bremen=Werder Bremen|TSG 1899 Hoffenheim=Hoffenheim|VfB Stuttgart=Stuttgart'],
+'ligue-1':['fr','AJ Auxerre=Auxerre|AS Monaco FC=Monaco|Angers SCO=Angers|ES Troyes AC=Troyes|FC Lorient=Lorient|Le Havre AC=Le Havre|Le Mans FC=Le Mans|Lille OSC=Lille|OGC Nice=Nice|Olympique Lyonnais=Lyon|Olympique de Marseille=Marseille|Paris FC=Paris FC|Paris Saint-Germain FC=Paris SG|RC Strasbourg Alsace=Strasbourg|Racing Club de Lens=Lens|Stade Brestois 29=Brest|Stade Rennais FC 1901=Rennes|Toulouse FC=Toulouse']};
+const LG=NAMES[globalThis.location?.hash.slice(1)]?location.hash.slice(1):'premier-league',EPL=LG=='premier-league';
+$('lg').value=LG;$('lg').onchange=()=>{location.hash=$('lg').value;location.reload()};
+if(!EPL){D.F=[];D.P=[];D.B=[];D.K={};D.N={};D.HT=[0,0,0];D.last='loading';info();list();past_()}
 (async()=>{const st=document.createElement('p');st.textContent='Checking for new data…';$('info').before(st);
 try{
 const G='https://raw.githubusercontent.com/',now=new Date(),Y=now.getMonth()>=7?now.getFullYear():now.getFullYear()-1,yy=y=>String(y%100).padStart(2,'0'),today=now.toLocaleDateString('en-CA');
@@ -49,7 +56,7 @@ const csv=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Err
 for(let i=0;i<t.length;i++){const k=t[i];if(q){if(k=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=k}else if(k=='"')q=true;else if(k==','){row.push(c);c=''}else if(k=='\n'){row.push(c.replace(/\r$/,''));rows.push(row);row=[];c=''}else c+=k}
 if(c||row.length){row.push(c);rows.push(row)}const h=rows.shift();return rows.map(r=>Object.fromEntries(h.map((n,i)=>[n,r[i]])))};
 const F=G+`vaastav/Fantasy-Premier-League/master/data/${Y}-${yy(Y+1)}/`;
-const [seasons,fx,tm]=await Promise.all([Promise.all([Y-3,Y-2,Y-1,Y].map(y=>csv(G+`datasets/football-datasets/main/datasets/premier-league/season-${yy(y)}${yy(y+1)}.csv`))),csv(F+'fixtures.csv'),csv(F+'teams.csv')]);
+const [seasons,fx,tm]=await Promise.all([Promise.all([Y-3,Y-2,Y-1,Y].map(y=>csv(G+`datasets/football-datasets/main/datasets/${LG}/season-${yy(y)}${yy(y+1)}.csv`))),EPL?csv(F+'fixtures.csv'):fetch(G+`openfootball/football.json/master/${Y}-${yy(Y+1)}/${NAMES[LG][0]}.1.json`,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}),EPL?csv(F+'teams.csv'):[]]);
 const M=seasons.flat().filter(r=>r.FTR&&r.HST!=='').sort((a,b)=>a.Date.localeCompare(b.Date));
 const T=[...new Set(M.flatMap(r=>[r.HomeTeam,r.AwayTeam]))].sort(),n=T.length,ix=Object.fromEntries(T.map((t,i)=>[t,i]));
 let goals=0,sot=0;M.forEach(r=>{goals+=+r.FTHG+ +r.FTAG;sot+=+r.HST+ +r.AST});const c=goals/sot;
@@ -63,7 +70,10 @@ const fix={'Man Utd':'Man United','Spurs':'Tottenham','Hull City':'Hull','Covent
 const R=Object.fromEntries(T.map((t,i)=>[t,[p[i],p[n+i]]])),H=p[2*n];
 const odds=(lh,la,lead=0)=>{const P=l=>{let q=[Math.exp(-l)];for(let k=1;k<11;k++)q[k]=q[k-1]*l/k;return q},x=P(lh),y=P(la);let o=[0,0,0],s=0;x.forEach((u,i)=>y.forEach((z,j)=>{const g=lead+i-j;o[g>0?0:g==0?1:2]+=u*z;s+=u*z}));return o.map(z=>z/s)};
 const prob=(h,a)=>odds(Math.exp(R[h][0]-R[a][1]+H),Math.exp(R[a][0]-R[h][1]));
-const next=fx.filter(f=>f.kickoff_time&&f.finished.toLowerCase()!='true'&&f.kickoff_time.slice(0,10)>=today).sort((a,b)=>a.kickoff_time.localeCompare(b.kickoff_time)).slice(0,30).map(f=>[f.kickoff_time.slice(0,10),nm[f.team_h],nm[f.team_a]]).filter(f=>R[f[1]]&&R[f[2]]);
+const alias=EPL?{}:Object.fromEntries(NAMES[LG][1].split('|').map(x=>x.split('=')));
+const all=EPL?fx.filter(f=>f.kickoff_time&&f.finished.toLowerCase()!='true').map(f=>[f.kickoff_time.slice(0,10),nm[f.team_h],nm[f.team_a]]):fx.matches.filter(f=>!f.score).map(f=>[f.date,alias[f.team1],alias[f.team2]]);
+const next=all.filter(f=>f[0]>=today&&R[f[1]]&&R[f[2]]).sort((a,b)=>a[0].localeCompare(b[0])).slice(0,30);
+if(!EPL){const cur=[...new Set(M.filter(r=>r.Date>=`${Y}-08-01`).flatMap(r=>[r.HomeTeam,r.AwayTeam]))].sort();D.R=Object.fromEntries(cur.map(t=>[t,R[t]]));D.form={};for(const k of ['h','a'])$(k).innerHTML=cur.map(t=>`<option>${t}</option>`).join('');$('h').value=cur[0];$('a').value=cur[1]}
 Object.keys(D.R).forEach(t=>{if(R[t])D.R[t]=R[t];D.form[t]=M.filter(r=>r.HomeTeam==t||r.AwayTeam==t).slice(-5).map(r=>r.FTR=='D'?'D':(r.FTR=='H')==(r.HomeTeam==t)?'W':'L').join(' ')});
 D.H=H;D.F=next.map(f=>[...f,...prob(f[1],f[2])]);D.M={};
 M.forEach(r=>(D.M[[r.HomeTeam,r.AwayTeam].sort().join('|')]||=[]).push(`${r.Date}: ${r.HomeTeam} ${r.FTHG}-${r.FTAG} ${r.AwayTeam}`));
@@ -80,5 +90,5 @@ for(const [k,res] of [[0,'H'],[2,'A']]){if(o[k]>=.5)picks.push([r.Date,o[k],+(r.
 const count={};D.B=picks.sort((a,b)=>b[1]-a[1]).filter(x=>(count[x[0]]=(count[x[0]]||0)+1)<=3).map(x=>[x[1],x[2]]);
 D.P=past;D.HT=[ht.length,ht.reduce((z,x)=>z+x[1],0),ht.reduce((z,x)=>z+x[0],0)/ht.length];info();list();match();past_();live();
 st.textContent=`Updated just now. Latest result in the data: ${D.last}.`;
-}catch(e){st.textContent=`Couldn't fetch new data here, so this is the saved copy (results up to ${D.last}).`}})();
+}catch(e){st.textContent=EPL?`Couldn't fetch new data here, so this is the saved copy (results up to ${D.last}).`:`Couldn't load this league. Check your connection and refresh.`}})();
 </script>
